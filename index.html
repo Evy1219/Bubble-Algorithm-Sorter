@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUANTUM BUBBLE SORT TERMINAL v3.7.2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0e27;
+            color: #00ff41;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated background grid */
+        .grid-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 255, 65, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 65, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridScroll 20s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridScroll {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        /* Scanline effect */
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom,
+                    rgba(0, 255, 65, 0) 50%,
+                    rgba(0, 255, 65, 0.02) 51%,
+                    rgba(0, 255, 65, 0) 52%);
+            background-size: 100% 4px;
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes scanline {
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 0 100%;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            border: 2px solid #00ff41;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: rgba(0, 255, 65, 0.03);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg,
+                    transparent,
+                    rgba(0, 255, 65, 0.05),
+                    transparent);
+            animation: headerShine 3s linear infinite;
+        }
+
+        @keyframes headerShine {
+            0% {
+                transform: translateX(-100%) translateY(-100%) rotate(45deg);
+            }
+
+            100% {
+                transform: translateX(100%) translateY(100%) rotate(45deg);
+            }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .title {
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #00ff41;
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 12px;
+            color: #00cc33;
+            margin-bottom: 15px;
+        }
+
+        .system-status {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            font-size: 11px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px;
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 2px solid #00ff41;
+        }
+
+        .status-value {
+            color: #00ffff;
+        }
+
+        /* Main grid layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1400px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Control panel */
+        .control-panel {
+            border: 2px solid #00ff41;
+            padding: 20px;
+            background: rgba(0, 255, 65, 0.03);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+        }
+
+        .panel-section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            margin-bottom: 12px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #00ff41;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-label {
+            font-size: 11px;
+            margin-bottom: 5px;
+            display: block;
+            color: #00cc33;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #003311;
+            outline: none;
+            border-radius: 2px;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 15px;
+            height: 15px;
+            background: #00ff41;
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ff41;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            background: #001a0d;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .algorithm-select {
+            width: 100%;
+            background: #001a0d;
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .algorithm-select:hover {
+            background: #003311;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+        }
+
+        .algorithm-select option {
+            background: #001a0d;
+            color: #00ff41;
+        }
+
+        .algo-info {
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #001a0d;
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(0, 255, 65, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            background: #003311;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.active {
+            background: #00ff41;
+            color: #001a0d;
+        }
+
+        button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Visualization area */
+        .visualization-area {
+            border: 2px solid #00ff41;
+            background: rgba(0, 255, 65, 0.03);
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+        }
+
+        .viz-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #00ff41;
+        }
+
+        .viz-title {
+            font-size: 16px;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+        }
+
+        .viz-mode {
+            font-size: 11px;
+            color: #00cc33;
+        }
+
+        #canvas {
+            width: 100%;
+            height: 500px;
+            background: #000;
+            border: 1px solid #003311;
+            display: block;
+        }
+
+        /* Statistics panel */
+        .stats-panel {
+            border: 2px solid #00ff41;
+            padding: 20px;
+            background: rgba(0, 255, 65, 0.03);
+            margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-left: 3px solid #00ff41;
+            transition: all 0.3s;
+        }
+
+        .stat-box:hover {
+            background: rgba(0, 255, 65, 0.1);
+            transform: translateX(5px);
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #00cc33;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        /* Console output */
+        .console-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .console {
+            border: 2px solid #00ff41;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            height: 566px;
+            overflow-y: auto;
+            font-size: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #00ff41;
+            flex-shrink: 0;
+        }
+
+        .console-title {
+            font-size: 12px;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+        }
+
+        #consoleContent {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .sound-toggle {
+            background: #001a0d;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 5px 10px;
+            font-size: 9px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+        }
+
+        .sound-toggle:hover {
+            background: #003311;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        .sound-toggle.active {
+            background: #00ff41;
+            color: #001a0d;
+        }
+
+        .console-line {
+            margin-bottom: 5px;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .console-line.info {
+            color: #00ff41;
+        }
+
+        .console-line.warning {
+            color: #ffaa00;
+        }
+
+        .console-line.error {
+            color: #ff0000;
+        }
+
+        .console-line.success {
+            color: #00ffff;
+        }
+
+        .console-timestamp {
+            color: #00cc33;
+            margin-right: 10px;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #001a0d;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00ff41;
+            box-shadow: 0 0 10px #00ff41;
+        }
+
+        /* Array preview */
+        .array-preview {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            margin-bottom: 15px;
+            border-left: 3px solid #00ffff;
+            font-size: 11px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        /* Mode selector */
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            padding: 8px;
+            font-size: 10px;
+        }
+
+        /* Glitch effect */
+        @keyframes glitch {
+
+            0%,
+            100% {
+                transform: translate(0);
+            }
+
+            20% {
+                transform: translate(-2px, 2px);
+            }
+
+            40% {
+                transform: translate(-2px, -2px);
+            }
+
+            60% {
+                transform: translate(2px, 2px);
+            }
+
+            80% {
+                transform: translate(2px, -2px);
+            }
+        }
+
+        .glitch {
+            animation: glitch 0.3s infinite;
+        }
+
+        /* Performance indicator */
+        .performance-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 3px solid #00ff41;
+            margin-bottom: 15px;
+        }
+
+        .perf-bar {
+            flex: 1;
+            height: 8px;
+            background: #001a0d;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .perf-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff41, #00ffff);
+            width: 0%;
+            transition: width 0.3s;
+            box-shadow: 0 0 10px #00ff41;
+        }
+
+        /* Preset patterns */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+
+        .preset-btn {
+            padding: 6px;
+            font-size: 9px;
+        }
+
+        /* Custom alerts */
+        .alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #00ff41;
+            padding: 30px;
+            z-index: 2000;
+            box-shadow: 0 0 50px rgba(0, 255, 65, 0.5);
+            min-width: 300px;
+            text-align: center;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+            animation: alertPulse 0.5s;
+        }
+
+        @keyframes alertPulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.05);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="grid-background"></div>
+    <div class="scanline"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="title">⚡ QUANTUM BUBBLE SORT TERMINAL ⚡</div>
+                <div class="subtitle">ADVANCED ALGORITHMIC VISUALIZATION SYSTEM v3.7.2 | BUILD 20250</div>
+                <div class="system-status">
+                    <div class="status-item">
+                        <span>SYSTEM STATUS:</span>
+                        <span class="status-value" id="sysStatus">ONLINE</span>
+                    </div>
+                    <div class="status-item">
+                        <span>QUANTUM CORE:</span>
+                        <span class="status-value" id="quantumCore">STABLE</span>
+                    </div>
+                    <div class="status-item">
+                        <span>MEMORY USAGE:</span>
+                        <span class="status-value" id="memUsage">0 MB</span>
+                    </div>
+                    <div class="status-item">
+                        <span>UPTIME:</span>
+                        <span class="status-value" id="uptime">00:00:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Control Panel -->
+            <div class="control-panel" id="controlPanel">
+                <div class="panel-section">
+                    <div class="section-title">⚙ VISUALIZATION MODE</div>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" data-mode="bars"><span>BAR GRAPH</span></button>
+                        <button class="mode-btn" data-mode="dots"><span>DOT MATRIX</span></button>
+                        <button class="mode-btn" data-mode="wave"><span>WAVE FORM</span></button>
+                        <button class="mode-btn" data-mode="spiral"><span>SPIRAL</span></button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">🧮 ALGORITHM</div>
+                    <select id="algorithmSelect" class="algorithm-select">
+                        <option value="bubble">Bubble Sort</option>
+                        <option value="selection">Selection Sort</option>
+                        <option value="insertion">Insertion Sort</option>
+                        <option value="merge">Merge Sort</option>
+                        <option value="quick">Quick Sort</option>
+                        <option value="heap">Heap Sort</option>
+                        <option value="shell">Shell Sort</option>
+                        <option value="cocktail">Cocktail Shaker Sort</option>
+                        <option value="gnome">Gnome Sort</option>
+                        <option value="comb">Comb Sort</option>
+                    </select>
+                    <div class="algo-info" id="algoInfo">
+                        <div style="font-size: 9px; margin-top: 8px; color: #00cc33;">
+                            Time: O(n²) | Space: O(1) | Stable: Yes
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">⚡ ARRAY CONFIGURATION</div>
+                    <div class="control-group">
+                        <label class="control-label">ARRAY SIZE: <span id="sizeValue">50</span></label>
+                        <input type="range" id="arraySize" min="10" max="200" value="50">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">ANIMATION SPEED (ms): <span id="speedValue">50</span></label>
+                        <input type="range" id="speed" min="1" max="200" value="50">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">🎯 PRESET PATTERNS</div>
+                    <div class="preset-grid">
+                        <button class="preset-btn" data-preset="random"><span>RANDOM</span></button>
+                        <button class="preset-btn" data-preset="reversed"><span>REVERSED</span></button>
+                        <button class="preset-btn" data-preset="nearly"><span>NEARLY SORTED</span></button>
+                        <button class="preset-btn" data-preset="fewunique"><span>FEW UNIQUE</span></button>
+                        <button class="preset-btn" data-preset="sawtooth"><span>SAWTOOTH</span></button>
+                        <button class="preset-btn" data-preset="mountain"><span>MOUNTAIN</span></button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">🎮 CONTROLS</div>
+                    <button id="generateBtn"><span>◈ GENERATE ARRAY</span></button>
+                    <button id="sortBtn"><span>▶ START SORT</span></button>
+                    <button id="pauseBtn"><span>❚❚ PAUSE/RESUME</span></button>
+                    <button id="resetBtn"><span>↻ RESET</span></button>
+                    <button id="stepBtn"><span>→ STEP FORWARD</span></button>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">💾 ARRAY PREVIEW</div>
+                    <div class="array-preview" id="arrayPreview">
+                        Awaiting initialization...
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">📊 PERFORMANCE</div>
+                    <div class="performance-indicator">
+                        <span style="font-size: 10px;">EFFICIENCY</span>
+                        <div class="perf-bar">
+                            <div class="perf-fill" id="perfFill"></div>
+                        </div>
+                        <span id="perfValue" style="font-size: 10px;">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualization Area -->
+            <div class="visualization-area">
+                <div class="viz-header">
+                    <div class="viz-title">LIVE VISUALIZATION FEED</div>
+                    <div class="viz-mode" id="vizMode">MODE: BAR GRAPH | STATUS: IDLE</div>
+                </div>
+                <canvas id="canvas"></canvas>
+            </div>
+
+            <!-- Console Output - Now next to visualization -->
+            <div class="console-wrapper">
+                <div class="console" id="console">
+                    <div class="console-header">
+                        <div class="console-title">🖥️ SYSTEM CONSOLE</div>
+                        <button class="sound-toggle active" id="soundToggle">🔊 ON</button>
+                    </div>
+                    <div id="consoleContent">
+                        <div class="console-line info">
+                            <span class="console-timestamp">[INIT]</span>
+                            <span>Quantum Bubble Sort Terminal v3.7.2 initialized</span>
+                        </div>
+                        <div class="console-line info">
+                            <span class="console-timestamp">[SYSTEM]</span>
+                            <span>All systems operational. Awaiting user input...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Panel -->
+        <div class="stats-panel">
+            <div class="section-title">📈 REAL-TIME ANALYTICS</div>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">Comparisons</div>
+                    <div class="stat-value" id="comparisons">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Swaps</div>
+                    <div class="stat-value" id="swaps">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Array Accesses</div>
+                    <div class="stat-value" id="accesses">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Current Pass</div>
+                    <div class="stat-value" id="currentPass">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Elapsed Time</div>
+                    <div class="stat-value" id="elapsedTime">0.00s</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Progress</div>
+                    <div class="stat-value" id="progress">0%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert" id="alert">
+        <div id="alertMessage"></div>
+        <button onclick="closeAlert()"
+            style="margin-top: 20px; width: auto; padding: 10px 30px;"><span>OK</span></button>
+    </div>
+
+    <script>
+        // ============================================
+        // AUDIO SYSTEM - SOFT ASMR SOUNDS
+        // ============================================
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+        let soundEnabled = true;
+
+        const sounds = {
+            // Soft comparison sound - gentle sine wave
+            comparison: (frequency) => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.frequency.value = frequency || 300;
+                oscillator.type = 'sine';
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 800;
+                filter.Q.value = 1;
+
+                gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.15);
+            },
+
+            // Gentle swap sound - soft two-tone whisper
+            swap: (freq1, freq2) => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.frequency.setValueAtTime(freq1 || 250, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(freq2 || 350, audioCtx.currentTime + 0.2);
+                oscillator.type = 'triangle';
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 600;
+
+                gainNode.gain.setValueAtTime(0.025, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.2);
+            },
+
+            // Subtle button click - very soft
+            click: () => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.frequency.value = 500;
+                oscillator.type = 'sine';
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 1000;
+
+                gainNode.gain.setValueAtTime(0.015, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.05);
+            },
+
+            // Gentle success sound - soft ascending tones
+            success: () => {
+                const frequencies = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5 (softer octave)
+                frequencies.forEach((freq, i) => {
+                    const oscillator = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    const filter = audioCtx.createBiquadFilter();
+
+                    oscillator.connect(filter);
+                    filter.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+
+                    oscillator.frequency.value = freq;
+                    oscillator.type = 'sine';
+
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 800;
+
+                    const startTime = audioCtx.currentTime + (i * 0.15);
+                    gainNode.gain.setValueAtTime(0.03, startTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + 0.4);
+
+                    oscillator.start(startTime);
+                    oscillator.stop(startTime + 0.4);
+                });
+            },
+
+            // Soft error/warning sound
+            error: () => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.frequency.value = 150;
+                oscillator.type = 'sine';
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 300;
+
+                gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.2);
+            },
+
+            // Whisper-quiet hover sound
+            hover: () => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 1200;
+
+                gainNode.gain.setValueAtTime(0.008, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.03);
+            },
+
+            // Gentle generate sound - soft sweep
+            generate: () => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.frequency.setValueAtTime(100, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.4);
+                oscillator.type = 'sine';
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 600;
+
+                gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.4);
+            },
+
+            // Soft pass complete sound
+            passComplete: () => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.frequency.value = 400;
+                oscillator.type = 'sine';
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 600;
+
+                gainNode.gain.setValueAtTime(0.018, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.25);
+            }
+        };
+
+        function playSound(soundName, ...args) {
+            if (!soundEnabled) return;
+
+            // Resume audio context if suspended (browser autoplay policy)
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            if (sounds[soundName]) {
+                sounds[soundName](...args);
+            }
+        }
+
+        // ============================================
+        // GLOBAL STATE MANAGEMENT
+        // ============================================
+        const state = {
+            array: [],
+            originalArray: [],
+            size: 50,
+            speed: 50,
+            mode: 'bars',
+            algorithm: 'bubble',
+            sorting: false,
+            paused: false,
+            sorted: false,
+            comparisons: 0,
+            swaps: 0,
+            accesses: 0,
+            currentPass: 0,
+            startTime: 0,
+            comparing: [],
+            swapping: [],
+            sortedIndices: [],
+            preset: 'random'
+        };
+
+        // Algorithm information
+        const algorithmInfo = {
+            bubble: { time: 'O(n²)', space: 'O(1)', stable: 'Yes', name: 'Bubble Sort' },
+            selection: { time: 'O(n²)', space: 'O(1)', stable: 'No', name: 'Selection Sort' },
+            insertion: { time: 'O(n²)', space: 'O(1)', stable: 'Yes', name: 'Insertion Sort' },
+            merge: { time: 'O(n log n)', space: 'O(n)', stable: 'Yes', name: 'Merge Sort' },
+            quick: { time: 'O(n log n)', space: 'O(log n)', stable: 'No', name: 'Quick Sort' },
+            heap: { time: 'O(n log n)', space: 'O(1)', stable: 'No', name: 'Heap Sort' },
+            shell: { time: 'O(n log² n)', space: 'O(1)', stable: 'No', name: 'Shell Sort' },
+            cocktail: { time: 'O(n²)', space: 'O(1)', stable: 'Yes', name: 'Cocktail Shaker' },
+            gnome: { time: 'O(n²)', space: 'O(1)', stable: 'Yes', name: 'Gnome Sort' },
+            comb: { time: 'O(n²)', space: 'O(1)', stable: 'No', name: 'Comb Sort' }
+        };
+
+        // Canvas setup
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // ============================================
+        // CONSOLE LOGGING SYSTEM
+        // ============================================
+        function log(message, type = 'info') {
+            const consoleContent = document.getElementById('consoleContent');
+            const line = document.createElement('div');
+            line.className = `console-line ${type}`;
+
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '[ERROR]' :
+                type === 'warning' ? '[WARN]' :
+                    type === 'success' ? '[SUCCESS]' : '[INFO]';
+
+            line.innerHTML = `<span class="console-timestamp">${prefix}</span><span>${message}</span>`;
+            consoleContent.appendChild(line);
+
+            const consoleDiv = document.getElementById('console');
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+
+            // Keep only last 50 messages
+            while (consoleContent.children.length > 50) {
+                consoleContent.removeChild(consoleContent.firstChild);
+            }
+        }
+
+        // ============================================
+        // ARRAY GENERATION
+        // ============================================
+        function generateArray(preset = state.preset) {
+            const size = state.size;
+            let arr = [];
+
+            playSound('generate');
+
+            switch (preset) {
+                case 'random':
+                    arr = Array.from({ length: size }, () => Math.floor(Math.random() * size) + 1);
+                    log(`Generated random array of size ${size}`, 'info');
+                    break;
+                case 'reversed':
+                    arr = Array.from({ length: size }, (_, i) => size - i);
+                    log(`Generated reversed array (worst case scenario)`, 'warning');
+                    break;
+                case 'nearly':
+                    arr = Array.from({ length: size }, (_, i) => i + 1);
+                    // Swap 5% of elements
+                    for (let i = 0; i < size * 0.05; i++) {
+                        const idx1 = Math.floor(Math.random() * size);
+                        const idx2 = Math.floor(Math.random() * size);
+                        [arr[idx1], arr[idx2]] = [arr[idx2], arr[idx1]];
+                    }
+                    log(`Generated nearly sorted array`, 'info');
+                    break;
+                case 'fewunique':
+                    const uniqueValues = 5;
+                    arr = Array.from({ length: size }, () => Math.floor(Math.random() * uniqueValues) + 1);
+                    log(`Generated array with ${uniqueValues} unique values`, 'info');
+                    break;
+                case 'sawtooth':
+                    const period = Math.floor(size / 5);
+                    arr = Array.from({ length: size }, (_, i) => (i % period) + 1);
+                    log(`Generated sawtooth pattern array`, 'info');
+                    break;
+                case 'mountain':
+                    arr = Array.from({ length: size }, (_, i) => {
+                        const mid = size / 2;
+                        return Math.floor(size - Math.abs(i - mid));
+                    });
+                    log(`Generated mountain pattern array`, 'info');
+                    break;
+            }
+
+            state.array = [...arr];
+            state.originalArray = [...arr];
+            state.comparisons = 0;
+            state.swaps = 0;
+            state.accesses = 0;
+            state.currentPass = 0;
+            state.sorted = false;
+            state.sorting = false;
+            state.comparing = [];
+            state.swapping = [];
+            state.sortedIndices = [];
+
+            updateStats();
+            updateArrayPreview();
+            draw();
+        }
+
+        // ============================================
+        // ARRAY PREVIEW
+        // ============================================
+        function updateArrayPreview() {
+            const preview = document.getElementById('arrayPreview');
+            const display = state.array.slice(0, 20).join(', ');
+            const remaining = state.array.length > 20 ? ` ... (${state.array.length - 20} more)` : '';
+            preview.textContent = `[${display}${remaining}]`;
+        }
+
+        // ============================================
+        // STATISTICS UPDATE
+        // ============================================
+        function updateStats() {
+            document.getElementById('comparisons').textContent = state.comparisons.toLocaleString();
+            document.getElementById('swaps').textContent = state.swaps.toLocaleString();
+            document.getElementById('accesses').textContent = state.accesses.toLocaleString();
+            document.getElementById('currentPass').textContent = state.currentPass;
+
+            if (state.sorting) {
+                const elapsed = (Date.now() - state.startTime) / 1000;
+                document.getElementById('elapsedTime').textContent = elapsed.toFixed(2) + 's';
+            }
+
+            // Calculate progress
+            const maxPasses = state.size - 1;
+            const progress = Math.min(100, (state.currentPass / maxPasses) * 100);
+            document.getElementById('progress').textContent = progress.toFixed(1) + '%';
+            document.getElementById('perfFill').style.width = progress + '%';
+            document.getElementById('perfValue').textContent = progress.toFixed(0) + '%';
+        }
+
+        // ============================================
+        // VISUALIZATION RENDERING
+        // ============================================
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const len = state.array.length;
+
+            switch (state.mode) {
+                case 'bars':
+                    drawBars();
+                    break;
+                case 'dots':
+                    drawDots();
+                    break;
+                case 'wave':
+                    drawWave();
+                    break;
+                case 'spiral':
+                    drawSpiral();
+                    break;
+            }
+        }
+
+        function drawBars() {
+            const len = state.array.length;
+            const barWidth = canvas.width / len;
+            const maxVal = Math.max(...state.array);
+
+            for (let i = 0; i < len; i++) {
+                const height = (state.array[i] / maxVal) * (canvas.height - 20);
+                const x = i * barWidth;
+                const y = canvas.height - height;
+
+                // Determine color
+                let color = '#00ff41';
+                if (state.sortedIndices.includes(i)) {
+                    color = '#00ffff';
+                } else if (state.swapping.includes(i)) {
+                    color = '#ff0000';
+                } else if (state.comparing.includes(i)) {
+                    color = '#ffaa00';
+                }
+
+                // Draw bar
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y, barWidth - 1, height);
+
+                // Glow effect
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = color;
+                ctx.fillRect(x, y, barWidth - 1, height);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function drawDots() {
+            const len = state.array.length;
+            const dotSpacing = canvas.width / len;
+            const maxVal = Math.max(...state.array);
+
+            for (let i = 0; i < len; i++) {
+                const height = (state.array[i] / maxVal) * (canvas.height - 20);
+                const x = i * dotSpacing + dotSpacing / 2;
+                const y = canvas.height - height;
+
+                let color = '#00ff41';
+                let radius = 3;
+
+                if (state.sortedIndices.includes(i)) {
+                    color = '#00ffff';
+                    radius = 5;
+                } else if (state.swapping.includes(i)) {
+                    color = '#ff0000';
+                    radius = 6;
+                } else if (state.comparing.includes(i)) {
+                    color = '#ffaa00';
+                    radius = 5;
+                }
+
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = color;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Connect dots with lines
+                if (i > 0) {
+                    const prevHeight = (state.array[i - 1] / maxVal) * (canvas.height - 20);
+                    const prevX = (i - 1) * dotSpacing + dotSpacing / 2;
+                    const prevY = canvas.height - prevHeight;
+
+                    ctx.strokeStyle = 'rgba(0, 255, 65, 0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(prevX, prevY);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function drawWave() {
+            const len = state.array.length;
+            const stepX = canvas.width / len;
+            const maxVal = Math.max(...state.array);
+            const centerY = canvas.height / 2;
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#00ff41';
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < len; i++) {
+                const amplitude = (state.array[i] / maxVal) * (canvas.height / 2 - 20);
+                const x = i * stepX;
+                const y = centerY + Math.sin(i * 0.5) * amplitude;
+
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+
+                // Highlight points
+                let color = '#00ff41';
+                let radius = 2;
+
+                if (state.sortedIndices.includes(i)) {
+                    color = '#00ffff';
+                    radius = 4;
+                } else if (state.swapping.includes(i)) {
+                    color = '#ff0000';
+                    radius = 5;
+                } else if (state.comparing.includes(i)) {
+                    color = '#ffaa00';
+                    radius = 4;
+                }
+
+                ctx.fillStyle = color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = color;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            ctx.stroke();
+        }
+
+        function drawSpiral() {
+            const len = state.array.length;
+            const maxVal = Math.max(...state.array);
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const maxRadius = Math.min(canvas.width, canvas.height) / 2 - 20;
+
+            for (let i = 0; i < len; i++) {
+                const angle = (i / len) * Math.PI * 4; // 2 full rotations
+                const radius = (state.array[i] / maxVal) * maxRadius;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+
+                let color = '#00ff41';
+                let size = 3;
+
+                if (state.sortedIndices.includes(i)) {
+                    color = '#00ffff';
+                    size = 5;
+                } else if (state.swapping.includes(i)) {
+                    color = '#ff0000';
+                    size = 6;
+                } else if (state.comparing.includes(i)) {
+                    color = '#ffaa00';
+                    size = 5;
+                }
+
+                ctx.fillStyle = color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = color;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Draw connecting line to center
+                ctx.strokeStyle = `rgba(0, 255, 65, ${0.1 + (state.array[i] / maxVal) * 0.3})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            }
+        }
+
+        // ============================================
+        // BUBBLE SORT ALGORITHM
+        // ============================================
+        // ============================================
+        // MASTER SORT FUNCTION
+        // ============================================
+        async function startSort() {
+            state.sorting = true;
+            state.sorted = false;
+            state.startTime = Date.now();
+            state.sortedIndices = [];
+
+            const algoName = algorithmInfo[state.algorithm].name;
+            log(`Initiating ${algoName}...`, 'info');
+            playSound('click');
+            document.getElementById('vizMode').textContent = `MODE: ${state.mode.toUpperCase()} | STATUS: SORTING`;
+
+            // Call appropriate algorithm
+            switch (state.algorithm) {
+                case 'bubble':
+                    await bubbleSort();
+                    break;
+                case 'selection':
+                    await selectionSort();
+                    break;
+                case 'insertion':
+                    await insertionSort();
+                    break;
+                case 'merge':
+                    await mergeSort();
+                    break;
+                case 'quick':
+                    await quickSort();
+                    break;
+                case 'heap':
+                    await heapSort();
+                    break;
+                case 'shell':
+                    await shellSort();
+                    break;
+                case 'cocktail':
+                    await cocktailSort();
+                    break;
+                case 'gnome':
+                    await gnomeSort();
+                    break;
+                case 'comb':
+                    await combSort();
+                    break;
+            }
+
+            // Ensure all marked as sorted
+            state.sortedIndices = Array.from({ length: state.array.length }, (_, i) => i);
+            state.sorted = true;
+            state.sorting = false;
+
+            updateStats();
+            draw();
+
+            log(`${algoName} completed! ${state.comparisons} comparisons, ${state.swaps} swaps`, 'success');
+            playSound('success');
+            document.getElementById('vizMode').textContent = `MODE: ${state.mode.toUpperCase()} | STATUS: COMPLETE`;
+
+            victoryAnimation();
+        }
+
+        // ============================================
+        // SORTING ALGORITHMS
+        // ============================================
+
+        async function bubbleSort() {
+            const len = state.array.length;
+
+            for (let i = 0; i < len - 1; i++) {
+                if (!state.sorting) return;
+                state.currentPass = i + 1;
+                let swapped = false;
+
+                for (let j = 0; j < len - i - 1; j++) {
+                    if (!state.sorting) return;
+                    while (state.paused && state.sorting) {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    state.comparing = [j, j + 1];
+                    state.accesses += 2;
+                    state.comparisons++;
+
+                    const avgValue = (state.array[j] + state.array[j + 1]) / 2;
+                    const maxVal = Math.max(...state.array);
+                    const frequency = 200 + (avgValue / maxVal) * 300;
+                    playSound('comparison', frequency);
+
+                    updateStats();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                    if (state.array[j] > state.array[j + 1]) {
+                        state.swapping = [j, j + 1];
+                        const freq1 = 150 + (state.array[j] / maxVal) * 250;
+                        const freq2 = 150 + (state.array[j + 1] / maxVal) * 250;
+                        playSound('swap', freq1, freq2);
+
+                        [state.array[j], state.array[j + 1]] = [state.array[j + 1], state.array[j]];
+                        state.swaps++;
+                        state.accesses += 4;
+                        swapped = true;
+
+                        updateStats();
+                        updateArrayPreview();
+                        draw();
+                        await new Promise(resolve => setTimeout(resolve, state.speed));
+                    }
+
+                    state.comparing = [];
+                    state.swapping = [];
+                }
+
+                state.sortedIndices.push(len - i - 1);
+                playSound('passComplete');
+
+                if (!swapped) {
+                    for (let k = 0; k < len - i - 1; k++) {
+                        state.sortedIndices.push(k);
+                    }
+                    break;
+                }
+            }
+        }
+
+        async function selectionSort() {
+            const len = state.array.length;
+
+            for (let i = 0; i < len - 1; i++) {
+                if (!state.sorting) return;
+                state.currentPass = i + 1;
+                let minIdx = i;
+
+                for (let j = i + 1; j < len; j++) {
+                    if (!state.sorting) return;
+                    while (state.paused && state.sorting) {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    state.comparing = [minIdx, j];
+                    state.comparisons++;
+                    state.accesses += 2;
+
+                    const maxVal = Math.max(...state.array);
+                    const frequency = 200 + (state.array[j] / maxVal) * 300;
+                    playSound('comparison', frequency);
+
+                    updateStats();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                    if (state.array[j] < state.array[minIdx]) {
+                        minIdx = j;
+                    }
+                    state.comparing = [];
+                }
+
+                if (minIdx !== i) {
+                    state.swapping = [i, minIdx];
+                    const maxVal = Math.max(...state.array);
+                    const freq1 = 150 + (state.array[i] / maxVal) * 250;
+                    const freq2 = 150 + (state.array[minIdx] / maxVal) * 250;
+                    playSound('swap', freq1, freq2);
+
+                    [state.array[i], state.array[minIdx]] = [state.array[minIdx], state.array[i]];
+                    state.swaps++;
+                    state.accesses += 4;
+
+                    updateStats();
+                    updateArrayPreview();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+                    state.swapping = [];
+                }
+
+                state.sortedIndices.push(i);
+                playSound('passComplete');
+            }
+        }
+
+        async function insertionSort() {
+            const len = state.array.length;
+            state.sortedIndices.push(0);
+
+            for (let i = 1; i < len; i++) {
+                if (!state.sorting) return;
+                state.currentPass = i;
+                let key = state.array[i];
+                let j = i - 1;
+
+                while (j >= 0) {
+                    if (!state.sorting) return;
+                    while (state.paused && state.sorting) {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    state.comparing = [j, j + 1];
+                    state.comparisons++;
+                    state.accesses += 2;
+
+                    const maxVal = Math.max(...state.array);
+                    const frequency = 200 + (state.array[j] / maxVal) * 300;
+                    playSound('comparison', frequency);
+
+                    updateStats();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                    if (state.array[j] > key) {
+                        state.swapping = [j, j + 1];
+                        const freq1 = 150 + (state.array[j] / maxVal) * 250;
+                        playSound('swap', freq1, 250);
+
+                        state.array[j + 1] = state.array[j];
+                        state.swaps++;
+                        state.accesses += 2;
+
+                        updateStats();
+                        updateArrayPreview();
+                        draw();
+                        await new Promise(resolve => setTimeout(resolve, state.speed));
+                        state.swapping = [];
+                        j--;
+                    } else {
+                        break;
+                    }
+                    state.comparing = [];
+                }
+
+                state.array[j + 1] = key;
+                state.sortedIndices.push(i);
+                playSound('passComplete');
+            }
+        }
+
+        async function cocktailSort() {
+            const len = state.array.length;
+            let start = 0;
+            let end = len - 1;
+            let swapped = true;
+
+            while (swapped) {
+                if (!state.sorting) return;
+                state.currentPass++;
+                swapped = false;
+
+                // Forward pass
+                for (let i = start; i < end; i++) {
+                    if (!state.sorting) return;
+                    while (state.paused && state.sorting) {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    state.comparing = [i, i + 1];
+                    state.comparisons++;
+                    state.accesses += 2;
+
+                    const maxVal = Math.max(...state.array);
+                    const frequency = 200 + ((state.array[i] + state.array[i + 1]) / 2 / maxVal) * 300;
+                    playSound('comparison', frequency);
+
+                    updateStats();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                    if (state.array[i] > state.array[i + 1]) {
+                        state.swapping = [i, i + 1];
+                        const freq1 = 150 + (state.array[i] / maxVal) * 250;
+                        const freq2 = 150 + (state.array[i + 1] / maxVal) * 250;
+                        playSound('swap', freq1, freq2);
+
+                        [state.array[i], state.array[i + 1]] = [state.array[i + 1], state.array[i]];
+                        state.swaps++;
+                        state.accesses += 4;
+                        swapped = true;
+
+                        updateStats();
+                        updateArrayPreview();
+                        draw();
+                        await new Promise(resolve => setTimeout(resolve, state.speed));
+                        state.swapping = [];
+                    }
+                    state.comparing = [];
+                }
+
+                if (!swapped) break;
+                state.sortedIndices.push(end);
+                end--;
+
+                swapped = false;
+
+                // Backward pass
+                for (let i = end; i > start; i--) {
+                    if (!state.sorting) return;
+                    while (state.paused && state.sorting) {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    state.comparing = [i - 1, i];
+                    state.comparisons++;
+                    state.accesses += 2;
+
+                    const maxVal = Math.max(...state.array);
+                    const frequency = 200 + ((state.array[i - 1] + state.array[i]) / 2 / maxVal) * 300;
+                    playSound('comparison', frequency);
+
+                    updateStats();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                    if (state.array[i - 1] > state.array[i]) {
+                        state.swapping = [i - 1, i];
+                        const freq1 = 150 + (state.array[i - 1] / maxVal) * 250;
+                        const freq2 = 150 + (state.array[i] / maxVal) * 250;
+                        playSound('swap', freq1, freq2);
+
+                        [state.array[i - 1], state.array[i]] = [state.array[i], state.array[i - 1]];
+                        state.swaps++;
+                        state.accesses += 4;
+                        swapped = true;
+
+                        updateStats();
+                        updateArrayPreview();
+                        draw();
+                        await new Promise(resolve => setTimeout(resolve, state.speed));
+                        state.swapping = [];
+                    }
+                    state.comparing = [];
+                }
+
+                state.sortedIndices.push(start);
+                start++;
+                playSound('passComplete');
+            }
+        }
+
+        async function gnomeSort() {
+            const len = state.array.length;
+            let pos = 0;
+
+            while (pos < len) {
+                if (!state.sorting) return;
+                while (state.paused && state.sorting) {
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+
+                if (pos === 0) {
+                    pos++;
+                    continue;
+                }
+
+                state.comparing = [pos - 1, pos];
+                state.comparisons++;
+                state.accesses += 2;
+
+                const maxVal = Math.max(...state.array);
+                const frequency = 200 + ((state.array[pos - 1] + state.array[pos]) / 2 / maxVal) * 300;
+                playSound('comparison', frequency);
+
+                updateStats();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                if (state.array[pos - 1] <= state.array[pos]) {
+                    state.comparing = [];
+                    pos++;
+                } else {
+                    state.swapping = [pos - 1, pos];
+                    const freq1 = 150 + (state.array[pos - 1] / maxVal) * 250;
+                    const freq2 = 150 + (state.array[pos] / maxVal) * 250;
+                    playSound('swap', freq1, freq2);
+
+                    [state.array[pos - 1], state.array[pos]] = [state.array[pos], state.array[pos - 1]];
+                    state.swaps++;
+                    state.accesses += 4;
+
+                    updateStats();
+                    updateArrayPreview();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+                    state.swapping = [];
+                    state.comparing = [];
+                    pos--;
+                }
+
+                state.currentPass = pos;
+                if (pos % 10 === 0) {
+                    updateStats();
+                }
+            }
+        }
+
+        async function combSort() {
+            const len = state.array.length;
+            let gap = len;
+            const shrink = 1.3;
+            let sorted = false;
+
+            while (!sorted) {
+                if (!state.sorting) return;
+                state.currentPass++;
+
+                gap = Math.floor(gap / shrink);
+                if (gap <= 1) {
+                    gap = 1;
+                    sorted = true;
+                }
+
+                for (let i = 0; i + gap < len; i++) {
+                    if (!state.sorting) return;
+                    while (state.paused && state.sorting) {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    state.comparing = [i, i + gap];
+                    state.comparisons++;
+                    state.accesses += 2;
+
+                    const maxVal = Math.max(...state.array);
+                    const frequency = 200 + ((state.array[i] + state.array[i + gap]) / 2 / maxVal) * 300;
+                    playSound('comparison', frequency);
+
+                    updateStats();
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                    if (state.array[i] > state.array[i + gap]) {
+                        state.swapping = [i, i + gap];
+                        const freq1 = 150 + (state.array[i] / maxVal) * 250;
+                        const freq2 = 150 + (state.array[i + gap] / maxVal) * 250;
+                        playSound('swap', freq1, freq2);
+
+                        [state.array[i], state.array[i + gap]] = [state.array[i + gap], state.array[i]];
+                        state.swaps++;
+                        state.accesses += 4;
+                        sorted = false;
+
+                        updateStats();
+                        updateArrayPreview();
+                        draw();
+                        await new Promise(resolve => setTimeout(resolve, state.speed));
+                        state.swapping = [];
+                    }
+                    state.comparing = [];
+                }
+                playSound('passComplete');
+            }
+        }
+
+        async function shellSort() {
+            const len = state.array.length;
+            let gap = Math.floor(len / 2);
+
+            while (gap > 0) {
+                if (!state.sorting) return;
+                state.currentPass++;
+
+                for (let i = gap; i < len; i++) {
+                    if (!state.sorting) return;
+                    while (state.paused && state.sorting) {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    let temp = state.array[i];
+                    let j = i;
+
+                    while (j >= gap) {
+                        if (!state.sorting) return;
+
+                        state.comparing = [j - gap, j];
+                        state.comparisons++;
+                        state.accesses += 2;
+
+                        const maxVal = Math.max(...state.array);
+                        const frequency = 200 + (state.array[j - gap] / maxVal) * 300;
+                        playSound('comparison', frequency);
+
+                        updateStats();
+                        draw();
+                        await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                        if (state.array[j - gap] > temp) {
+                            state.swapping = [j - gap, j];
+                            const freq1 = 150 + (state.array[j - gap] / maxVal) * 250;
+                            playSound('swap', freq1, 250);
+
+                            state.array[j] = state.array[j - gap];
+                            state.swaps++;
+                            state.accesses += 2;
+
+                            updateStats();
+                            updateArrayPreview();
+                            draw();
+                            await new Promise(resolve => setTimeout(resolve, state.speed));
+                            state.swapping = [];
+                            j -= gap;
+                        } else {
+                            break;
+                        }
+                        state.comparing = [];
+                    }
+                    state.array[j] = temp;
+                }
+
+                gap = Math.floor(gap / 2);
+                playSound('passComplete');
+            }
+        }
+
+        // Simplified merge sort for visualization
+        async function mergeSort() {
+            await mergeSortHelper(0, state.array.length - 1);
+        }
+
+        async function mergeSortHelper(left, right) {
+            if (left >= right || !state.sorting) return;
+
+            state.currentPass++;
+            const mid = Math.floor((left + right) / 2);
+
+            await mergeSortHelper(left, mid);
+            await mergeSortHelper(mid + 1, right);
+            await merge(left, mid, right);
+        }
+
+        async function merge(left, mid, right) {
+            const leftArr = state.array.slice(left, mid + 1);
+            const rightArr = state.array.slice(mid + 1, right + 1);
+
+            let i = 0, j = 0, k = left;
+
+            while (i < leftArr.length && j < rightArr.length) {
+                if (!state.sorting) return;
+                while (state.paused && state.sorting) {
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+
+                state.comparing = [k, k];
+                state.comparisons++;
+                state.accesses += 2;
+
+                const maxVal = Math.max(...state.array);
+                const frequency = 200 + ((leftArr[i] + rightArr[j]) / 2 / maxVal) * 300;
+                playSound('comparison', frequency);
+
+                updateStats();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                if (leftArr[i] <= rightArr[j]) {
+                    state.array[k] = leftArr[i];
+                    i++;
+                } else {
+                    state.swapping = [k];
+                    const freq = 150 + (rightArr[j] / maxVal) * 250;
+                    playSound('swap', freq, freq);
+
+                    state.array[k] = rightArr[j];
+                    j++;
+                    state.swaps++;
+                }
+
+                state.accesses += 2;
+                updateStats();
+                updateArrayPreview();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+                state.comparing = [];
+                state.swapping = [];
+                k++;
+            }
+
+            while (i < leftArr.length) {
+                state.array[k++] = leftArr[i++];
+            }
+
+            while (j < rightArr.length) {
+                state.array[k++] = rightArr[j++];
+            }
+
+            updateArrayPreview();
+            draw();
+        }
+
+        // Simplified quick sort for visualization
+        async function quickSort() {
+            await quickSortHelper(0, state.array.length - 1);
+        }
+
+        async function quickSortHelper(low, high) {
+            if (low < high && state.sorting) {
+                state.currentPass++;
+                const pi = await partition(low, high);
+                await quickSortHelper(low, pi - 1);
+                await quickSortHelper(pi + 1, high);
+            }
+        }
+
+        async function partition(low, high) {
+            const pivot = state.array[high];
+            let i = low - 1;
+
+            for (let j = low; j < high; j++) {
+                if (!state.sorting) return high;
+                while (state.paused && state.sorting) {
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+
+                state.comparing = [j, high];
+                state.comparisons++;
+                state.accesses += 2;
+
+                const maxVal = Math.max(...state.array);
+                const frequency = 200 + (state.array[j] / maxVal) * 300;
+                playSound('comparison', frequency);
+
+                updateStats();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+
+                if (state.array[j] < pivot) {
+                    i++;
+                    if (i !== j) {
+                        state.swapping = [i, j];
+                        const freq1 = 150 + (state.array[i] / maxVal) * 250;
+                        const freq2 = 150 + (state.array[j] / maxVal) * 250;
+                        playSound('swap', freq1, freq2);
+
+                        [state.array[i], state.array[j]] = [state.array[j], state.array[i]];
+                        state.swaps++;
+                        state.accesses += 4;
+
+                        updateStats();
+                        updateArrayPreview();
+                        draw();
+                        await new Promise(resolve => setTimeout(resolve, state.speed));
+                        state.swapping = [];
+                    }
+                }
+                state.comparing = [];
+            }
+
+            state.swapping = [i + 1, high];
+            [state.array[i + 1], state.array[high]] = [state.array[high], state.array[i + 1]];
+            state.swaps++;
+
+            updateStats();
+            updateArrayPreview();
+            draw();
+            await new Promise(resolve => setTimeout(resolve, state.speed));
+            state.swapping = [];
+
+            playSound('passComplete');
+            return i + 1;
+        }
+
+        // Heap sort implementation
+        async function heapSort() {
+            const len = state.array.length;
+
+            // Build max heap
+            for (let i = Math.floor(len / 2) - 1; i >= 0; i--) {
+                await heapify(len, i);
+            }
+
+            // Extract elements from heap
+            for (let i = len - 1; i > 0; i--) {
+                if (!state.sorting) return;
+                state.currentPass++;
+
+                state.swapping = [0, i];
+                const maxVal = Math.max(...state.array);
+                const freq1 = 150 + (state.array[0] / maxVal) * 250;
+                const freq2 = 150 + (state.array[i] / maxVal) * 250;
+                playSound('swap', freq1, freq2);
+
+                [state.array[0], state.array[i]] = [state.array[i], state.array[0]];
+                state.swaps++;
+                state.accesses += 4;
+
+                updateStats();
+                updateArrayPreview();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+                state.swapping = [];
+                state.sortedIndices.push(i);
+
+                await heapify(i, 0);
+                playSound('passComplete');
+            }
+        }
+
+        async function heapify(n, i) {
+            let largest = i;
+            const left = 2 * i + 1;
+            const right = 2 * i + 2;
+
+            if (left < n) {
+                if (!state.sorting) return;
+                while (state.paused && state.sorting) {
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+
+                state.comparing = [left, largest];
+                state.comparisons++;
+                state.accesses += 2;
+
+                const maxVal = Math.max(...state.array);
+                const frequency = 200 + (state.array[left] / maxVal) * 300;
+                playSound('comparison', frequency);
+
+                updateStats();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+                state.comparing = [];
+
+                if (state.array[left] > state.array[largest]) {
+                    largest = left;
+                }
+            }
+
+            if (right < n) {
+                if (!state.sorting) return;
+                while (state.paused && state.sorting) {
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+
+                state.comparing = [right, largest];
+                state.comparisons++;
+                state.accesses += 2;
+
+                const maxVal = Math.max(...state.array);
+                const frequency = 200 + (state.array[right] / maxVal) * 300;
+                playSound('comparison', frequency);
+
+                updateStats();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+                state.comparing = [];
+
+                if (state.array[right] > state.array[largest]) {
+                    largest = right;
+                }
+            }
+
+            if (largest !== i) {
+                state.swapping = [i, largest];
+                const maxVal = Math.max(...state.array);
+                const freq1 = 150 + (state.array[i] / maxVal) * 250;
+                const freq2 = 150 + (state.array[largest] / maxVal) * 250;
+                playSound('swap', freq1, freq2);
+
+                [state.array[i], state.array[largest]] = [state.array[largest], state.array[i]];
+                state.swaps++;
+                state.accesses += 4;
+
+                updateStats();
+                updateArrayPreview();
+                draw();
+                await new Promise(resolve => setTimeout(resolve, state.speed));
+                state.swapping = [];
+
+                await heapify(n, largest);
+            }
+        }
+
+        // ============================================
+        // VICTORY ANIMATION
+        // ============================================
+        async function victoryAnimation() {
+            for (let i = 0; i < 3; i++) {
+                state.sortedIndices = [];
+                draw();
+                await new Promise(resolve => setTimeout(resolve, 200));
+                state.sortedIndices = Array.from({ length: state.array.length }, (_, i) => i);
+                draw();
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+        }
+
+        // ============================================
+        // SINGLE STEP FUNCTION
+        // ============================================
+        let stepState = {
+            i: 0,
+            j: 0,
+            phase: 'start'
+        };
+
+        async function singleStep() {
+            if (state.sorted) {
+                log('Array is already sorted', 'info');
+                playSound('error');
+                return;
+            }
+
+            if (stepState.phase === 'start') {
+                log('Step mode initiated', 'info');
+                state.startTime = Date.now();
+            }
+
+            const len = state.array.length;
+
+            if (stepState.i >= len - 1) {
+                state.sorted = true;
+                state.sortedIndices = Array.from({ length: len }, (_, i) => i);
+                log('Sort completed via step mode', 'success');
+                playSound('success');
+                draw();
+                stepState = { i: 0, j: 0, phase: 'start' };
+                return;
+            }
+
+            if (stepState.j >= len - stepState.i - 1) {
+                state.sortedIndices.push(len - stepState.i - 1);
+                stepState.i++;
+                stepState.j = 0;
+                state.currentPass = stepState.i;
+                playSound('passComplete');
+                updateStats();
+                draw();
+                return;
+            }
+
+            // Perform comparison
+            state.comparing = [stepState.j, stepState.j + 1];
+            state.comparisons++;
+            state.accesses += 2;
+
+            const avgValue = (state.array[stepState.j] + state.array[stepState.j + 1]) / 2;
+            const maxVal = Math.max(...state.array);
+            const frequency = 300 + (avgValue / maxVal) * 400;
+            playSound('comparison', frequency);
+
+            if (state.array[stepState.j] > state.array[stepState.j + 1]) {
+                state.swapping = [stepState.j, stepState.j + 1];
+
+                const freq1 = 200 + (state.array[stepState.j] / maxVal) * 400;
+                const freq2 = 200 + (state.array[stepState.j + 1] / maxVal) * 400;
+                playSound('swap', freq1, freq2);
+
+                [state.array[stepState.j], state.array[stepState.j + 1]] =
+                    [state.array[stepState.j + 1], state.array[stepState.j]];
+                state.swaps++;
+                state.accesses += 4;
+                updateArrayPreview();
+            }
+
+            stepState.j++;
+            updateStats();
+            draw();
+
+            setTimeout(() => {
+                state.comparing = [];
+                state.swapping = [];
+                draw();
+            }, 100);
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        document.getElementById('arraySize').addEventListener('input', (e) => {
+            state.size = parseInt(e.target.value);
+            document.getElementById('sizeValue').textContent = state.size;
+        });
+
+        document.getElementById('speed').addEventListener('input', (e) => {
+            state.speed = parseInt(e.target.value);
+            document.getElementById('speedValue').textContent = state.speed;
+        });
+
+        // Mode buttons
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('mouseenter', () => playSound('hover'));
+            btn.addEventListener('click', () => {
+                playSound('click');
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.mode = btn.dataset.mode;
+                log(`Visualization mode changed to: ${state.mode.toUpperCase()}`, 'info');
+                document.getElementById('vizMode').textContent = `MODE: ${state.mode.toUpperCase()} | STATUS: ${state.sorting ? 'SORTING' : state.sorted ? 'COMPLETE' : 'IDLE'}`;
+                draw();
+            });
+        });
+
+        // Preset buttons
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('mouseenter', () => playSound('hover'));
+            btn.addEventListener('click', () => {
+                if (state.sorting) {
+                    log('Cannot change preset while sorting', 'warning');
+                    playSound('error');
+                    return;
+                }
+                playSound('click');
+                state.preset = btn.dataset.preset;
+                generateArray(state.preset);
+            });
+        });
+
+        // Control buttons
+        document.getElementById('generateBtn').addEventListener('mouseenter', () => playSound('hover'));
+        document.getElementById('generateBtn').addEventListener('click', () => {
+            if (state.sorting) {
+                log('Cannot generate array while sorting', 'warning');
+                playSound('error');
+                return;
+            }
+            playSound('click');
+            generateArray(state.preset);
+        });
+
+        document.getElementById('sortBtn').addEventListener('mouseenter', () => playSound('hover'));
+        document.getElementById('sortBtn').addEventListener('click', () => {
+            if (state.sorting) {
+                log('Sort already in progress', 'warning');
+                playSound('error');
+                return;
+            }
+            if (state.sorted) {
+                log('Array is already sorted', 'info');
+                playSound('error');
+                return;
+            }
+            playSound('click');
+            startSort();
+        });
+
+        document.getElementById('pauseBtn').addEventListener('mouseenter', () => playSound('hover'));
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            if (!state.sorting) {
+                log('No active sort to pause', 'warning');
+                playSound('error');
+                return;
+            }
+            playSound('click');
+            state.paused = !state.paused;
+            log(state.paused ? 'Sort paused' : 'Sort resumed', 'info');
+        });
+
+        document.getElementById('resetBtn').addEventListener('mouseenter', () => playSound('hover'));
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            playSound('click');
+            state.sorting = false;
+            state.paused = false;
+            state.array = [...state.originalArray];
+            state.comparisons = 0;
+            state.swaps = 0;
+            state.accesses = 0;
+            state.currentPass = 0;
+            state.sorted = false;
+            state.comparing = [];
+            state.swapping = [];
+            state.sortedIndices = [];
+            stepState = { i: 0, j: 0, phase: 'start' };
+
+            updateStats();
+            updateArrayPreview();
+            draw();
+            log('System reset to initial state', 'info');
+            document.getElementById('vizMode').textContent = `MODE: ${state.mode.toUpperCase()} | STATUS: IDLE`;
+        });
+
+        document.getElementById('stepBtn').addEventListener('mouseenter', () => playSound('hover'));
+        document.getElementById('stepBtn').addEventListener('click', () => {
+            if (state.sorting && !state.paused) {
+                log('Cannot step while auto-sort is running', 'warning');
+                playSound('error');
+                return;
+            }
+            playSound('click');
+            singleStep();
+        });
+
+        // Sound toggle button
+        document.getElementById('soundToggle').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggle');
+            if (soundEnabled) {
+                btn.textContent = '🔊 ON';
+                btn.classList.add('active');
+                playSound('click');
+                log('Audio enabled', 'success');
+            } else {
+                btn.textContent = '🔇 OFF';
+                btn.classList.remove('active');
+                log('Audio disabled', 'info');
+            }
+        });
+
+        // Algorithm selector
+        document.getElementById('algorithmSelect').addEventListener('change', (e) => {
+            if (state.sorting) {
+                log('Cannot change algorithm while sorting', 'warning');
+                playSound('error');
+                e.target.value = state.algorithm;
+                return;
+            }
+
+            playSound('click');
+            state.algorithm = e.target.value;
+            const info = algorithmInfo[state.algorithm];
+            document.getElementById('algoInfo').innerHTML = `
+                <div style="font-size: 9px; margin-top: 8px; color: #00cc33;">
+                    Time: ${info.time} | Space: ${info.space} | Stable: ${info.stable}
+                </div>
+            `;
+            log(`Algorithm changed to: ${info.name}`, 'info');
+        });
+
+        // ============================================
+        // SYSTEM STATUS UPDATES
+        // ============================================
+        let startUptime = Date.now();
+
+        setInterval(() => {
+            const uptime = Date.now() - startUptime;
+            const hours = Math.floor(uptime / 3600000);
+            const minutes = Math.floor((uptime % 3600000) / 60000);
+            const seconds = Math.floor((uptime % 60000) / 1000);
+            document.getElementById('uptime').textContent =
+                `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+            // Memory usage simulation
+            const memUsage = (state.array.length * 8 / 1024 / 1024).toFixed(2);
+            document.getElementById('memUsage').textContent = `${memUsage} MB`;
+
+            // Quantum core status
+            if (state.sorting) {
+                document.getElementById('quantumCore').textContent = 'ACTIVE';
+                document.getElementById('sysStatus').textContent = 'PROCESSING';
+            } else {
+                document.getElementById('quantumCore').textContent = 'STABLE';
+                document.getElementById('sysStatus').textContent = 'ONLINE';
+            }
+        }, 1000);
+
+        // Alert functions
+        function showAlert(message) {
+            document.getElementById('alertMessage').textContent = message;
+            document.getElementById('alert').classList.add('show');
+        }
+
+        function closeAlert() {
+            document.getElementById('alert').classList.remove('show');
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        generateArray('random');
+        log('System initialized and ready for operations', 'success');
+        log('Select a preset pattern or generate a random array to begin', 'info');
+    </script>
+</body>
+
+</html>
